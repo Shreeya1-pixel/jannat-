@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+data/
+*.db
+_research/
+.DS_Store
+outputs/
+pitch/__pycache__/
+*.pptx
+*.pdf

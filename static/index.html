@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FollowThrough</title>
+  <link rel="stylesheet" href="/static/styles.css?v=slack1" />
+</head>
+<body>
+  <!-- Polsia-style terminal header -->
+  <div class="term-header" aria-live="polite">
+    <div class="term-header-inner">
+      <div class="term-brand">followthrough://agent</div>
+      <div class="term-scroll" id="headerLogs"></div>
+    </div>
+  </div>
+
+  <!-- Live banner -->
+  <div class="live-banner">
+    <div><span class="pulse"></span><strong id="liveLabel">LIVE</strong> — <span id="liveDetail">idle · waiting for meeting</span></div>
+    <div id="slackBannerMeta">Slack: checking…</div>
+  </div>
+
+  <div class="shell">
+    <aside class="rail">
+      <h1>FollowThrough</h1>
+      <p class="tagline">Meeting decisions → finished work</p>
+      <nav class="nav">
+        <button type="button" class="active" data-view="meetings">Home</button>
+        <button type="button" data-view="chat">Chat</button>
+        <button type="button" data-view="actions">People</button>
+        <button type="button" data-view="outreach">Outreach</button>
+        <button type="button" data-view="slack">Slack</button>
+        <button type="button" data-view="activity">Activity</button>
+      </nav>
+      <div class="rail-meta">
+        <div><span class="dot" id="slackDot"></span><span id="slackMode">slack…</span></div>
+        <div class="rail-hint">Try <span style="color:#f97316">/demo</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <h2 class="section-hd" id="pageTitle">Home</h2>
+      <p class="section-sub" id="pageSub">One click to see tasks split by person, then mass outreach.</p>
+
+      <section class="view active" id="view-meetings">
+        <div class="panel simple-hero">
+          <h3>Start here</h3>
+          <p class="meta">Each button runs the full flow: extract tasks → assign people in Chat → mass outreach (Gmail · LinkedIn · Instagram). Pick a language.</p>
+          <div class="row" style="margin-top:0.85rem">
+            <button type="button" class="accent" id="demoBtn">▶ Demo (English + Hindi)</button>
+            <button type="button" class="secondary" id="loadHiEn">▶ Demo English only</button>
+            <button type="button" class="secondary" id="loadAr">▶ Demo Arabic</button>
+          </div>
+          <p class="meta" id="meetingMeta" style="margin-top:0.85rem">Ready when you are.</p>
+        </div>
+        <details class="advanced-box">
+          <summary>More options (optional)</summary>
+          <div class="grid-2" style="margin-top:0.75rem">
+            <div class="panel">
+              <h3>Add a meeting</h3>
+              <div class="consent" id="consentBox"></div>
+              <label class="checkline"><input type="checkbox" id="consent" /> Participants consented</label>
+              <label>Title</label>
+              <input id="title" type="text" value="Sprint sync" />
+              <label>Language</label>
+              <input id="lang" type="text" value="Hindi+English code-switch (tested)" />
+              <label>Organiser email</label>
+              <input id="orgEmail" type="email" value="noah@startup.example" />
+              <label>Transcript</label>
+              <textarea id="transcript" placeholder="Paste transcript…"></textarea>
+              <label>Or upload .txt / audio</label>
+              <input id="uploadFile" type="file" accept=".txt,.md,.wav,.mp3,.m4a,.webm,.ogg" />
+              <div class="row">
+                <button type="button" class="secondary" id="uploadBtn">Upload</button>
+                <button type="button" id="createBtn">Save meeting</button>
+                <button type="button" class="accent" id="extractBtn" disabled>Find tasks</button>
+              </div>
+            </div>
+            <div class="panel">
+              <h3>Recent meetings</h3>
+              <div id="meetingList"><div class="empty">No meetings yet.</div></div>
+              <div class="row">
+                <button type="button" class="secondary" id="refreshMeetingsBtn">Refresh</button>
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="view" id="view-chat">
+        <div class="chat-layout">
+          <div class="panel chat-main">
+            <div class="chat-hd">
+              <h3 style="margin:0">FollowThrough chat</h3>
+              <p class="meta" id="chatSubtitle" style="margin:0.25rem 0 0">After the meeting, tasks show up here — then text anyone.</p>
+            </div>
+            <div class="chat-thread" id="chatThread"><div class="empty">Run the demo to see assignment messages.</div></div>
+            <form class="chat-compose" id="chatCompose">
+              <div class="chat-to" id="chatToLabel">Pick someone on the right →</div>
+              <div class="row" style="margin:0; gap:0.45rem; width:100%">
+                <input id="chatInput" type="text" placeholder="Text them individually…" disabled />
+                <button type="submit" class="accent" id="chatSendBtn" disabled>Send</button>
+              </div>
+            </form>
+          </div>
+          <div class="panel chat-people">
+            <h3>People</h3>
+            <p class="meta">Tap a name to text them</p>
+            <div id="chatPeople"><div class="empty">No people yet.</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-actions">
+        <div class="panel" style="margin-bottom:0.85rem">
+          <div class="row" style="margin:0">
+            <button type="button" id="approveBtn" disabled>Approve</button>
+            <button type="button" class="accent" id="distributeBtn" disabled>Send to people</button>
+            <button type="button" class="secondary" id="nudgeBtn" disabled>Remind</button>
+            <button type="button" class="secondary" id="recapBtn" disabled>Summary</button>
+            <button type="button" class="danger" id="deleteBtn" disabled>Delete</button>
+          </div>
+        </div>
+        <div class="panel people-panel" style="margin-bottom:0.85rem">
+          <h3>Who owns what</h3>
+          <p class="meta">Each person gets their own tasks.</p>
+          <div class="people-board" id="peopleBoard"><div class="empty">Run the demo to see the split.</div></div>
+        </div>
+        <div class="task-list" id="tasks"><div class="empty">Run the demo to see action items.</div></div>
+      </section>
+
+      <section class="view" id="view-outreach">
+        <div class="panel" style="margin-bottom:0.85rem">
+          <h3>Outreach — Gmail · LinkedIn · Instagram</h3>
+          <p class="meta" id="outreachOwnerMeta">One owner sends many messages. Run demo to fill this.</p>
+          <div class="channel-stats" id="channelStats">
+            <div class="channel-card gmail"><span class="ch-name">Gmail</span><strong id="statGmail">0</strong><span>messages</span></div>
+            <div class="channel-card linkedin"><span class="ch-name">LinkedIn</span><strong id="statLinkedin">0</strong><span>DMs</span></div>
+            <div class="channel-card instagram"><span class="ch-name">Instagram</span><strong id="statInstagram">0</strong><span>DMs</span></div>
+          </div>
+          <div class="row" style="margin-top:0.85rem">
+            <button type="button" class="accent" id="outreachMassDemoBtn">▶ Run demo</button>
+            <button type="button" id="outreachDraftBtn" disabled>Make drafts</button>
+            <button type="button" class="secondary" id="outreachApproveBtn" disabled>Approve</button>
+            <button type="button" class="accent" id="outreachSendBtn" disabled>Send</button>
+            <button type="button" class="secondary" id="outreachProgressBtn" disabled>Refresh</button>
+          </div>
+          <details class="advanced-box" style="margin-top:0.75rem">
+            <summary>Upload your own contact list (optional)</summary>
+            <label style="margin-top:0.5rem">CSV file</label>
+            <input id="vendorCsv" type="file" accept=".csv,text/csv" />
+          </details>
+        </div>
+        <div class="grid-2">
+          <div class="panel">
+            <h3>Messages by channel</h3>
+            <div class="channel-tabs" id="channelTabs">
+              <button type="button" class="active" data-ch="all">All</button>
+              <button type="button" data-ch="gmail">Gmail</button>
+              <button type="button" data-ch="linkedin">LinkedIn</button>
+              <button type="button" data-ch="instagram">Instagram</button>
+            </div>
+            <div class="draft-list" id="draftList"><div class="empty">Run the demo to see messages.</div></div>
+          </div>
+          <div class="panel">
+            <h3>Helpers</h3>
+            <div id="helpers"></div>
+            <pre class="log-box" id="outreachLog" style="margin-top:0.85rem;display:none">No outreach yet.</pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-slack">
+        <div class="panel">
+          <h3>Slack <span class="pill live" id="slackStatusPill">—</span></h3>
+          <p class="meta">Each person gets their <strong>own chat</strong> (bot DM). Channel only gets the team summary. Webhook-only mode labels messages <code>FollowThrough → Amit</code> until you add a bot token.</p>
+          <label>Webhook URL (fastest for channel posts)</label>
+          <input id="slackWebhook" type="text" placeholder="https://hooks.slack.com/services/…" />
+          <label>Main channel</label>
+          <input id="slackChannel" type="text" value="#team-followthrough" />
+          <div class="row">
+            <button type="button" id="slackSaveBtn">Save</button>
+            <button type="button" class="secondary" id="slackTestBtn">Send test</button>
+            <button type="button" class="accent" id="slackDemoBtn">▶ Demo → Slack</button>
+          </div>
+          <details class="advanced-box" style="margin-top:0.75rem" open>
+            <summary>Bot DMs (recommended for pitch)</summary>
+            <label>Bot token</label>
+            <input id="slackBotToken" type="password" placeholder="xoxb-…" autocomplete="off" />
+            <label>Email → Slack user map (or edit sample_data/members.json)</label>
+            <textarea id="slackEmailMap" style="min-height:80px" placeholder='{"priya@startup.example":"U0123","amit@startup.example":"U0456"}'></textarea>
+            <p class="meta" style="margin-top:0.5rem">Roster: Priya · Amit · Sara · Noah — see <code>sample_data/members.json</code>. Paste real Slack member IDs for DMs.</p>
+            <div id="membersRoster" class="meta"></div>
+          </details>
+          <pre class="log-box" id="slackLog" style="margin-top:0.85rem;display:none">Not connected.</pre>
+        </div>
+      </section>
+
+      <section class="view" id="view-activity">
+        <div class="panel audit-panel">
+          <div class="audit-toolbar">
+            <div>
+              <h3 class="audit-title">Audit log</h3>
+              <p class="meta audit-sub">Immutable event trail — time, action, meeting, status, detail.</p>
+            </div>
+            <div class="audit-toolbar-actions">
+              <span class="audit-count" id="auditCount">0 events</span>
+              <button type="button" class="secondary" id="auditBtn">Refresh</button>
+            </div>
+          </div>
+          <div class="audit-ledger" id="auditTable" role="table" aria-label="Audit log">
+            <div class="audit-ledger-head" role="row">
+              <div role="columnheader">Time</div>
+              <div role="columnheader">Event</div>
+              <div role="columnheader">Mtg</div>
+              <div role="columnheader">Status</div>
+              <div role="columnheader">Detail</div>
+              <div role="columnheader">Corr</div>
+            </div>
+            <div class="audit-ledger-body" id="auditBody" role="rowgroup">
+              <div class="audit-empty">No events yet — run the demo.</div>
+            </div>
+          </div>
+        </div>
+        <div class="panel audit-panel" style="margin-top:0.85rem">
+          <h3 class="audit-title">Outbox</h3>
+          <p class="meta audit-sub">Local message files (email / Slack / outreach).</p>
+          <div class="audit-ledger audit-ledger-outbox" id="outboxTable" role="table" aria-label="Outbox">
+            <div class="audit-ledger-head audit-ledger-head-2" role="row">
+              <div role="columnheader">#</div>
+              <div role="columnheader">File</div>
+            </div>
+            <div class="audit-ledger-body" id="outboxBody" role="rowgroup">
+              <div class="audit-empty">Empty.</div>
+            </div>
+          </div>
+          <pre class="log-box" id="log" style="display:none">Ready.</pre>
+        </div>
+      </section>
+    </main>
+
+    <aside class="term-panel">
+      <div class="term-panel-hd">status · <span id="termSession">home</span></div>
+      <div class="term-quick" id="termQuick">
+        <button type="button" data-cmd="/demo">/demo</button>
+        <button type="button" data-cmd="/chat">/chat</button>
+        <button type="button" data-cmd="/outreach">/outreach</button>
+        <button type="button" data-cmd="/help">/help</button>
+      </div>
+      <div class="term-log" id="termLog" aria-live="polite"></div>
+    </aside>
+  </div>
+
+  <form class="cmdbar" id="cmdForm" autocomplete="off">
+    <span class="prompt">&gt;</span>
+    <input id="cmdInput" type="text" placeholder="/demo   /chat   /outreach   /help" />
+    <span class="hint">enter</span>
+  </form>
+
+  <script src="/static/app.js?v=dm2"></script>
+</body>
+</html>
